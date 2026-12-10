@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kanban Awareness: tablero de estudio</title>
+<meta name="claude:search" content="Material de estudio interactivo para el examen Kanban Awareness. Los temas son tarjetas en un tablero Kanban que se mueven de Por estudiar a Estudiando y Dominado, con límite de WIP. Incluye un simulacro cronometrado de 25 preguntas de opción múltiple con corrección y explicaciones. Guía de estudio, quiz, examen de práctica de Kanban en español.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E6ECF1;--panel:#F7F9FB;--ink:#1B2733;--soft:#5A6B7B;--line:#C5D0DA;--note:#FFE58A;--done:#BFE3C8;--accent:#2F5D8A;--bad:#B4412F;--good:#2E7D4F;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16202B;--panel:#1F2B38;--ink:#E6EDF3;--soft:#9AABBB;--line:#33475A;--note:#5E5323;--done:#25503A;--accent:#7FB0E0;--bad:#F08A78;--good:#7CD4A0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16202B;--panel:#1F2B38;--ink:#E6EDF3;--soft:#9AABBB;--line:#33475A;--note:#5E5323;--done:#25503A;--accent:#7FB0E0;--bad:#F08A78;--good:#7CD4A0;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:1.5rem 1rem 3rem}
+h1{font-size:2rem;line-height:1.15;margin:.2rem 0 .4rem}
+p.lead{color:var(--soft);max-width:62ch;margin:0 0 1.2rem}
+nav{display:flex;gap:.5rem;margin-bottom:1.2rem}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:.45rem .9rem}
+button.on,button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button:focus-visible,input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.7rem;min-height:160px}
+.col h2{font-size:1rem;margin:0 0 .6rem;display:flex;justify-content:space-between}
+.col h2 small{color:var(--soft);font-weight:400}
+.col.full h2 small{color:var(--bad);font-weight:700}
+.card{display:block;width:100%;text-align:left;background:var(--note);border:none;border-radius:3px;padding:.55rem .7rem;margin-bottom:.5rem;box-shadow:0 2px 0 var(--line)}
+.col:nth-child(3) .card{background:var(--done)}
+.msg{min-height:1.5rem;color:var(--bad);font-weight:700;margin:.6rem 0}
+.detail{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:8px;padding:1rem 1.2rem;margin-top:.4rem}
+.detail h3{margin:0 0 .4rem}
+.detail ul{padding-left:1.2rem;margin:.3rem 0 .8rem}
+.detail .acts{display:flex;gap:.5rem;flex-wrap:wrap}
+.q{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;margin-bottom:.8rem;max-width:760px}
+.q p{margin:0 0 .5rem;font-weight:700}
+.q label{display:flex;gap:.5rem;padding:.25rem 0;cursor:pointer}
+.q.ok{border-color:var(--good)}.q.ko{border-color:var(--bad)}
+.ex{margin-top:.4rem;color:var(--soft)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:.6rem 0;display:flex;gap:1rem;align-items:center;z-index:5;max-width:760px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.timer{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums}
+.result{font-size:1.2rem;font-weight:700;margin:.5rem 0 1rem}
+@media (max-width:720px){.board{grid-template-columns:1fr}h1{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>Kanban Awareness</h1>
+<p class="lead">Estudia cada tema moviéndolo por el tablero, igual que en un sistema Kanban real. Cuando todo esté en Dominado, haz el simulacro: 25 preguntas, 30 minutos, apruebas con 15.</p>
+<nav><button id="tBoard" class="on">Tablero de estudio</button><button id="tExam">Simulacro</button></nav>
+
+<section id="vBoard">
+<div class="board" id="board"></div>
+<div class="msg" id="msg" role="status"></div>
+<div id="detail"></div>
+</section>
+
+<section id="vExam" hidden>
+<div id="exam"><p>Simula el examen real: 25 preguntas elegidas al azar de un banco de 55, con 30 minutos y a libro cerrado. Cada intento es distinto.</p><button class="primary" id="start">Empezar simulacro</button></div>
+</section>
+</main>
+<script>
+const T=[
+["Qué es Kanban",["Kanban significa ‘tarjeta’ o ‘señal visual’ en japonés.","Nació en el Sistema de Producción de Toyota (Taiichi Ohno) para controlar la producción con un sistema pull.","David J. Anderson lo adaptó al trabajo del conocimiento como el Método Kanban (libro de 2010)."]],
+["Sistema Kanban vs Método Kanban",["Sistema Kanban: el flujo de trabajo con señales visuales y límites de WIP donde se jala trabajo cuando hay capacidad.","Método Kanban: el enfoque para mejorar servicios de forma evolutiva usando sistemas Kanban.","Kanban no es una metodología con roles ni iteraciones obligatorias."]],
+["Principios",["Cambio: empieza con lo que haces ahora; busca cambios evolutivos e incrementales; respeta roles y responsabilidades actuales; fomenta el liderazgo en todos los niveles.","Servicio: entiende y enfócate en las necesidades del cliente; gestiona el trabajo y deja que la gente se autoorganice; evoluciona las políticas."]],
+["Las 6 prácticas generales",["Visualizar el trabajo.","Limitar el trabajo en curso (WIP).","Gestionar el flujo.","Hacer explícitas las políticas.","Implementar ciclos de retroalimentación.","Mejorar colaborativamente y evolucionar de forma experimental."]],
+["WIP y sistema pull",["WIP: trabajo empezado y no terminado.","El límite de WIP crea el sistema pull: solo entra trabajo nuevo cuando sale otro.","Lema: deja de empezar, empieza a terminar.","Menos WIP significa menos multitarea, menos colas y entregas más rápidas."]],
+["Métricas de flujo",["Lead time: desde la solicitud (o compromiso) hasta la entrega.","Cycle time: desde que se empieza a trabajar hasta que se termina.","Throughput: ítems terminados por unidad de tiempo.","Work item age: tiempo que lleva en curso un ítem sin terminar.","Ley de Little: tiempo promedio = WIP promedio ÷ throughput promedio."]],
+["Tablero y gráficos",["Columnas = etapas del flujo; tarjetas = ítems de trabajo; swimlanes = filas por tipo de trabajo o clase de servicio.","Punto de compromiso: cuando se acepta hacer el ítem. Punto de entrega: cuando sale al cliente.","Bloqueadores: marcas visibles de trabajo detenido.","CFD (diagrama de flujo acumulado): bandas por etapa; si una banda se ensancha, hay cuello de botella.","Diagrama de dispersión del cycle time: sirve para pronósticos con percentiles."]],
+["Clases de servicio",["Urgente (expedite): se atiende de inmediato y puede saltarse el WIP según la política.","Fecha fija: tiene un plazo con costo alto si no se cumple.","Estándar: se atiende por orden de llegada (FIFO).","Intangible: no es urgente hoy, pero importa a futuro (deuda técnica)."]],
+["Cadencias",["Reunión Kanban diaria (revisa el tablero de derecha a izquierda y se enfoca en el flujo, no en las personas).","Reunión de reposición o compromiso: qué entra al sistema.","Planificación de entrega: qué sale al cliente.","Revisiones de servicio, de riesgos, de operaciones y de estrategia."]],
+["Kanban vs Scrum",["Kanban: flujo continuo, sin sprints ni roles obligatorios, límite de WIP por etapa y cambios en cualquier momento.","Scrum: iteraciones de duración fija, roles definidos y un compromiso por sprint.","Se pueden combinar (por ejemplo, Kanban para equipos Scrum o Scrumban)."]],
+["Lean y Toyota",["Just in Time (JIT): producir lo necesario, cuando se necesita y en la cantidad necesaria.","Jidoka: detener el proceso ante un defecto (automatización con toque humano).","Muda = desperdicio; mura = variabilidad o desnivel; muri = sobrecarga.","7 desperdicios: sobreproducción, esperas, transporte, sobreprocesamiento, inventario, movimientos y defectos.","Kaizen = mejora continua; heijunka = nivelar la producción; gemba = el lugar donde se hace el trabajo."]],
+["Tarjetas Kanban en manufactura",["Kanban de producción: autoriza fabricar una cantidad para reponer lo consumido.","Kanban de retiro (transporte): autoriza mover piezas de un proceso al siguiente.","Supermercado: inventario pequeño y controlado que el proceso siguiente consume.","Sin tarjeta no se produce ni se mueve nada: así se limita el inventario."]],
+["Valores de Kanban",["Transparencia, equilibrio, colaboración, enfoque en el cliente, flujo, liderazgo, entendimiento, acuerdo y respeto.","El respeto es la base de los demás valores."]],
+["Eficiencia de flujo y cuellos de botella",["Eficiencia de flujo = tiempo de trabajo activo ÷ lead time × 100. Suele ser baja (5–15 %), porque el trabajo pasa mucho tiempo esperando.","Cuello de botella: la etapa con menor capacidad, que limita todo el sistema.","Teoría de restricciones (Goldratt): identifica la restricción, explótala, subordina el resto, elévala y repite.","Lotes pequeños: menos tiempo de entrega, menos riesgo y retroalimentación más rápida.","Costo de retraso: el impacto económico de entregar tarde; ayuda a priorizar."]],
+["Diseño del sistema (STATIK)",["STATIK: enfoque sistémico para introducir Kanban.","Pasos: entender qué hace al servicio adecuado (fuentes de insatisfacción), analizar demanda y capacidad, modelar el flujo, descubrir clases de servicio, diseñar el sistema y socializarlo.","Upstream o descubrimiento: gestiona opciones antes del punto de compromiso. Downstream: la entrega.","Políticas de entrada y salida por columna (definición de listo y de terminado).","Kanban de portafolio: gestiona iniciativas o proyectos. Kanban personal (Jim Benson): visualizar y limitar el WIP.","Kanban Maturity Model (KMM): modelo para evolucionar la madurez de la organización."]],
+["Pronósticos",["Kanban prefiere pronosticar con datos históricos en lugar de estimar en horas.","SLE (expectativa de nivel de servicio): por ejemplo, 85 % de los ítems se terminan en 8 días o menos.","Los percentiles del diagrama de dispersión dan esas probabilidades.","Simulación Monte Carlo: usa el throughput histórico para pronosticar cuándo se terminará un conjunto de ítems.","Scrumban (Corey Ladas): híbrido de Scrum y Kanban."]]
+];
+const Q=[
+["¿Qué significa Kanban en japonés?",["Mejora continua","Tarjeta o señal visual","Flujo de valor","Desperdicio"],1,"Kanban es la tarjeta o señal visual que indica que se puede jalar trabajo."],
+["¿Dónde se originó Kanban?",["En Toyota","En la NASA","En el Manifiesto Ágil","En Microsoft"],0,"Surgió en el Sistema de Producción de Toyota, ligado a Lean."],
+["¿Quién adaptó Kanban al trabajo del conocimiento como Método Kanban?",["Ken Schwaber","David J. Anderson","Eliyahu Goldratt","Jeff Sutherland"],1,"David J. Anderson formalizó el Método Kanban."],
+["¿Qué es el WIP?",["Trabajo planificado","Trabajo empezado y no terminado","Trabajo entregado","Trabajo bloqueado"],1,"Work In Progress: lo que está en curso."],
+["¿Cuál es el objetivo principal de limitar el WIP?",["Que nadie esté libre","Mejorar el flujo y reducir tiempos de entrega","Eliminar la priorización","Aumentar la multitarea"],1,"Menos WIP significa menos colas y multitarea, y un flujo más rápido."],
+["Kanban es un sistema…",["push","pull","de sprints","jerárquico"],1,"Se jala trabajo cuando hay capacidad disponible."],
+["¿Qué principio guía cómo introducir Kanban?",["Reemplazar todos los procesos","Empezar con lo que haces ahora","Contratar coaches primero","Definir roles nuevos"],1,"Kanban parte del proceso actual y lo mejora de forma evolutiva."],
+["¿Cuál NO es una práctica general de Kanban?",["Visualizar el trabajo","Hacer explícitas las políticas","Trabajar en sprints de 2 semanas","Gestionar el flujo"],2,"Los sprints son de Scrum, no de Kanban."],
+["El lead time mide…",["De la solicitud a la entrega","Ítems por semana","Horas trabajadas por día","Columnas del tablero"],0,"Cubre todo el recorrido del ítem."],
+["El cycle time suele medir…",["De la solicitud a la entrega","Desde que se empieza a trabajar hasta que se termina","El tiempo de una reunión","El tiempo entre releases"],1,"Es una parte del lead time: el tiempo de trabajo activo en el sistema."],
+["El throughput es…",["El tiempo promedio","Ítems terminados por unidad de tiempo","El número de bloqueos","El costo por ítem"],1,"Es la tasa de entrega."],
+["Si una banda del CFD se ensancha con el tiempo, indica…",["Mayor velocidad","Acumulación o cuello de botella en esa etapa","Que el equipo creció","Que no hay WIP"],1,"Una banda ancha significa que se acumula trabajo en esa etapa."],
+["La Ley de Little relaciona…",["Costo, alcance y tiempo","WIP, throughput y tiempo de ciclo","Riesgo y calidad","Roles y eventos"],1,"Tiempo promedio = WIP promedio ÷ throughput."],
+["Si el WIP sube y el throughput se mantiene, el tiempo de ciclo…",["Baja","Sube","No cambia","Se vuelve cero"],1,"Por la Ley de Little, más WIP con el mismo throughput significa más tiempo."],
+["Una columna con límite 3 tiene 3 tarjetas. ¿Qué hace el equipo?",["Mete otra","Ayuda a terminar o desbloquear las existentes","Sube el límite","Borra una"],1,"Deja de empezar, empieza a terminar."],
+["¿Para qué sirven las swimlanes?",["Para separar tipos de trabajo o clases de servicio en filas","Para medir costos","Para asignar sueldos","Para fijar sprints"],0,"Son filas horizontales del tablero."],
+["La clase de servicio ‘urgente’ (expedite)…",["Espera su turno","Se atiende de inmediato según la política acordada","Nunca se hace","Solo se hace en fecha fija"],1,"Tiene prioridad máxima y puede tener un carril propio."],
+["Hacer explícitas las políticas significa…",["Escribir y compartir las reglas del proceso, como el WIP o la definición de terminado","Ocultar reglas a clientes","Firmar contratos","Tener un manual de 100 páginas"],0,"Así todos entienden cómo funciona el sistema."],
+["¿Qué revisa principalmente la reunión Kanban diaria?",["El desempeño individual","El flujo de trabajo y los bloqueos en el tablero","El presupuesto","Los sueldos"],1,"Se enfoca en el trabajo, normalmente de derecha a izquierda."],
+["El punto de compromiso en un tablero indica…",["Dónde se acepta formalmente hacer un ítem","Dónde se cobra","Dónde se despide","El final del sprint"],0,"Desde ahí suele empezar a contar el lead time."],
+["¿Qué roles exige el Método Kanban?",["Scrum Master y Product Owner","Ninguno obligatorio; se respetan los roles actuales","Solo un Kanban Master","Un comité"],1,"Respeta los roles y responsabilidades existentes."],
+["El work item age indica…",["Cuánto tiempo lleva en curso un ítem no terminado","La edad del equipo","Cuánto dura un sprint","El tiempo hasta el release"],0,"Ayuda a detectar ítems estancados."],
+["¿Cuál es un beneficio de visualizar el trabajo?",["Hace visibles los bloqueos y cuellos de botella","Elimina las reuniones","Garantiza cero errores","Reemplaza al cliente"],0,"Lo que se ve se puede gestionar."],
+["La mejora en Kanban se busca de forma…",["Radical y única","Colaborativa y evolutiva, con experimentos","Solo con auditorías externas","Una vez al año"],1,"Se basa en modelos y en experimentos pequeños."],
+["Frente a Scrum, Kanban…",["Usa iteraciones fijas obligatorias","Usa flujo continuo con cambios en cualquier momento","No usa tablero","Prohíbe métricas"],1,"No requiere sprints; el trabajo fluye de forma continua."],
+["En Lean, muda significa…",["Desperdicio","Mejora continua","Sobrecarga","Variabilidad"],0,"Muda es toda actividad que no agrega valor."],
+["Kaizen significa…",["Producción nivelada","Mejora continua","Tarjeta visual","Desperdicio"],1,"Son mejoras pequeñas y constantes."],
+["Just in Time busca…",["Producir lo máximo posible","Producir lo necesario, cuando se necesita y en la cantidad necesaria","Tener mucho inventario de seguridad","Trabajar por sprints"],1,"Reduce el inventario y el desperdicio."],
+["¿Cuál NO es uno de los 7 desperdicios Lean?",["Sobreproducción","Inventario","Esperas","Hacer explícitas las políticas"],3,"Hacer explícitas las políticas es una práctica de Kanban, no un desperdicio."],
+["Muri se refiere a…",["Desperdicio","Sobrecarga de personas o equipos","Mejora continua","El lugar de trabajo"],1,"Muri es sobrecarga; mura es variabilidad."],
+["Jidoka significa…",["Detener el proceso ante un defecto","Producir en lotes grandes","Ir al lugar del trabajo","Nivelar la producción"],0,"Evita que los defectos avancen."],
+["Heijunka es…",["Nivelar la producción","Un tipo de desperdicio","Una reunión diaria","Una métrica"],0,"Suaviza el volumen y la mezcla de trabajo."],
+["En manufactura, el kanban de retiro…",["Autoriza fabricar piezas","Autoriza mover piezas de un proceso al siguiente","Registra defectos","Fija precios"],1,"El kanban de producción autoriza fabricar; el de retiro, mover."],
+["El kanban de producción indica…",["Fabricar una cantidad para reponer lo consumido","Despedir personal","Comprar maquinaria","Cerrar un sprint"],0,"Funciona como señal de reposición en el sistema pull."],
+["¿Cuál NO es un valor de Kanban?",["Transparencia","Respeto","Competencia interna","Colaboración"],2,"Los valores incluyen transparencia, equilibrio, colaboración, enfoque en el cliente, flujo, liderazgo, entendimiento, acuerdo y respeto."],
+["La eficiencia de flujo se calcula como…",["Throughput ÷ WIP","Tiempo de trabajo activo ÷ lead time","WIP ÷ número de personas","Bloqueos ÷ tarjetas"],1,"Muestra qué parte del tiempo se trabaja de verdad en el ítem."],
+["Lead time de 20 días con 4 días de trabajo activo. ¿Eficiencia de flujo?",["5 %","20 %","50 %","80 %"],1,"4 ÷ 20 = 0,20, es decir, 20 %."],
+["WIP promedio de 10 ítems y throughput de 5 ítems por semana. ¿Tiempo promedio?",["0,5 semanas","2 semanas","5 semanas","50 semanas"],1,"Ley de Little: 10 ÷ 5 = 2 semanas."],
+["Un cuello de botella es…",["La etapa con menor capacidad, que limita el sistema","La primera columna","El cliente","Un tipo de tarjeta"],0,"Mejorar otras etapas no aumenta el flujo si no se atiende la restricción."],
+["¿Quién propuso la Teoría de Restricciones?",["Taiichi Ohno","Eliyahu Goldratt","David Anderson","W. Edwards Deming"],1,"Goldratt la presentó en el libro La Meta."],
+["Trabajar en lotes pequeños…",["Reduce el tiempo de entrega y el riesgo","Aumenta el inventario","Elimina las métricas","Obliga a usar sprints"],0,"Permite entregar y aprender más rápido."],
+["STATIK es…",["Una herramienta de software","Un enfoque sistémico para diseñar e introducir Kanban","Un tipo de gráfico","Una certificación"],1,"Sigue pasos que van desde las fuentes de insatisfacción hasta diseñar el sistema."],
+["El primer paso de STATIK es…",["Comprar una herramienta","Entender qué hace al servicio adecuado y qué causa insatisfacción","Definir sprints","Contratar un coach"],1,"Se parte de las necesidades del cliente y los problemas actuales."],
+["El Kanban upstream (de descubrimiento) sirve para…",["Gestionar opciones antes del punto de compromiso","Facturar","Medir sueldos","Desplegar a producción"],0,"No todas las opciones se comprometen; algunas se descartan."],
+["Un tablero Kanban de portafolio gestiona…",["Tareas de una sola persona","Iniciativas o proyectos a nivel organización","Solo bugs","Turnos de trabajo"],1,"Aplica Kanban a niveles superiores de la organización."],
+["Las dos reglas de Kanban personal (Jim Benson) son…",["Estimar y planificar","Visualizar el trabajo y limitar el WIP","Hacer sprints y retrospectivas","Delegar y controlar"],1,"Es Kanban aplicado al trabajo individual."],
+["Una SLE (expectativa de nivel de servicio) es, por ejemplo…",["85 % de los ítems se terminan en 8 días o menos","Todos los ítems cuestan lo mismo","El equipo trabaja 8 horas","Cada sprint dura 2 semanas"],0,"Es un pronóstico con probabilidad basado en datos históricos."],
+["La simulación Monte Carlo en Kanban se usa para…",["Pronosticar fechas usando el throughput histórico","Asignar tareas","Fijar límites de WIP al azar","Elegir al líder"],0,"Simula muchos escenarios posibles con datos reales."],
+["Scrumban es…",["Un híbrido de Scrum y Kanban","Una herramienta de Toyota","Un desperdicio Lean","Una métrica"],0,"Fue propuesto por Corey Ladas."],
+["El costo de retraso sirve para…",["Priorizar según el impacto económico de entregar tarde","Calcular sueldos","Fijar el WIP","Medir el throughput"],0,"Ayuda a decidir qué hacer primero."],
+["Si una tarjeta está bloqueada, lo correcto es…",["Ocultarla","Hacer visible el bloqueo y priorizar resolverlo","Empezar otra tarjeta","Borrarla"],1,"Los bloqueos visibles se gestionan en la reunión diaria."],
+["El Kanban Maturity Model (KMM) sirve para…",["Evolucionar la madurez de la organización con Kanban","Certificar herramientas","Medir la edad de los ítems","Definir sprints"],0,"Describe niveles de madurez y prácticas para cada nivel."],
+["Las políticas de salida de una columna definen…",["Cuándo un ítem puede pasar a la siguiente etapa","Quién cobra","El color del tablero","El horario"],0,"Son como una definición de terminado por etapa."],
+["La deuda técnica suele tratarse como clase de servicio…",["Urgente","Fecha fija","Intangible","Estándar obligatoria"],2,"No es urgente hoy, pero su costo crece con el tiempo."],
+["En un sistema push, el principal problema es…",["Que el trabajo se acumula y sobrecarga las etapas","Que no hay tablero","Que no hay clientes","Que es muy lento elegir"],0,"Se empuja trabajo sin importar la capacidad, lo que genera colas."],
+["La reunión Kanban diaria suele recorrer el tablero…",["De izquierda a derecha","De derecha a izquierda","Por persona","Al azar"],1,"Se empieza por lo más cercano a terminarse."]
+];
+const cols=["Por estudiar","Estudiando","Dominado"],LIM=3;
+let st;try{st=JSON.parse(localStorage.getItem("kb-st"))}catch(e){}
+if(!Array.isArray(st)||st.length!==T.length)st=T.map(()=>0);
+let sel=null;
+const $=i=>document.getElementById(i);
+function save(){try{localStorage.setItem("kb-st",JSON.stringify(st))}catch(e){}}
+function draw(){
+const n=st.filter(s=>s===1).length;
+$("board").innerHTML=cols.map((c,ci)=>`<div class="col${ci===1&&n>=LIM?" full":""}"><h2>${c}<small>${ci===1?n+"/"+LIM:st.filter(s=>s===ci).length}</small></h2>${T.map((t,i)=>st[i]===ci?`<button class="card" data-i="${i}">${t[0]}</button>`:"").join("")}</div>`).join("");
+document.querySelectorAll(".card").forEach(b=>b.onclick=()=>{sel=+b.dataset.i;$("msg").textContent="";detail()});
+}
+function detail(){
+if(sel===null){$("detail").innerHTML="";return}
+const t=T[sel],s=st[sel];
+const a=s===0?`<button class="primary" data-m="1">Empezar a estudiar</button>`:s===1?`<button class="primary" data-m="2">Ya lo domino</button><button data-m="0">Devolver</button>`:`<button data-m="1">Repasar otra vez</button>`;
+$("detail").innerHTML=`<div class="detail"><h3>${t[0]}</h3><ul>${t[1].map(x=>`<li>${x}</li>`).join("")}</ul><div class="acts">${a}</div></div>`;
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>move(+b.dataset.m));
+}
+function move(to){
+if(to===1&&st.filter(s=>s===1).length>=LIM){$("msg").textContent="Límite de WIP alcanzado: termina un tema antes de empezar otro. Así funciona el sistema pull.";return}
+st[sel]=to;save();draw();detail();
+if(st.every(s=>s===2))$("msg").textContent="";
+}
+$("tBoard").onclick=()=>tab(0);$("tExam").onclick=()=>tab(1);
+function tab(x){$("vBoard").hidden=x===1;$("vExam").hidden=x===0;$("tBoard").classList.toggle("on",x===0);$("tExam").classList.toggle("on",x===1)}
+let timer,order;
+$("start").onclick=startExam;
+function startExam(){
+order=Q.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,25);
+let left=1800;
+$("exam").innerHTML=`<div class="bar"><span class="timer" id="tm">30:00</span><button class="primary" id="send">Entregar examen</button></div>`+order.map((qi,k)=>`<div class="q" id="q${k}"><p>${k+1}. ${Q[qi][0]}</p>${Q[qi][1].map((o,j)=>`<label><input type="radio" name="r${k}" value="${j}"><span>${o}</span></label>`).join("")}</div>`).join("");
+$("send").onclick=grade;
+clearInterval(timer);
+timer=setInterval(()=>{left--;$("tm").textContent=String(left/60|0).padStart(2,"0")+":"+String(left%60).padStart(2,"0");if(left<=0)grade()},1000);
+}
+function grade(){
+clearInterval(timer);let ok=0;
+order.forEach((qi,k)=>{const el=$("q"+k),r=el.querySelector("input:checked"),good=r&&+r.value===Q[qi][2];if(good)ok++;
+el.classList.add(good?"ok":"ko");el.querySelectorAll("input").forEach(i=>i.disabled=true);
+el.insertAdjacentHTML("beforeend",`<div class="ex">${good?"Correcta.":"Respuesta correcta: "+Q[qi][1][Q[qi][2]]+"."} ${Q[qi][3]}</div>`)});
+const pass=ok>=15;
+document.querySelector(".bar").innerHTML=`<span class="result" style="color:var(${pass?"--good":"--bad"})">${ok}/25: ${pass?"aprobado":"no aprobado"} (se necesitan 15)</span><button class="primary" id="again">Repetir simulacro</button>`;
+$("again").onclick=startExam;window.scrollTo(0,0);
+}
+draw();
+</script>
+</body>
+</html>
